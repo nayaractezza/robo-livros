@@ -119,6 +119,7 @@ public class PaginaLivros {
 
     private Livro lerLivro(WebElement cartao) {
         String titulo = cartao.findElement(TITULO).getDomAttribute("title");
+
         BigDecimal preco = converterPreco(cartao.findElement(PRECO).getText());
         int nota = converterNota(cartao.findElement(NOTA).getDomAttribute("class"));
         boolean disponivel = cartao.findElement(ESTOQUE).getText().contains("In stock");
@@ -144,6 +145,11 @@ public class PaginaLivros {
             case "Five" -> 5;
             default -> 0;
         };
+    }
+
+    // Conta os cartões que aparecem na página, sem ler os dados deles.
+    public int contarLivros() {
+        return driver.findElements(CARTAO).size();
     }
 
 }
