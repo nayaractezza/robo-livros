@@ -7,11 +7,14 @@ import org.springframework.stereotype.Component;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 // CommandLineRunner: o Spring chama o método run() assim que termina de iniciar.
 // É aqui que fica o passo a passo do robô.
 @Component
 public class RoboLivros implements CommandLineRunner {
+    private static final Logger log = LoggerFactory.getLogger(RoboLivros.class);
 
     private final PaginaLivros pagina;
     private final ExportadorCsv exportador;
@@ -32,22 +35,28 @@ public class RoboLivros implements CommandLineRunner {
 
     @Override
     public void run(String... args) throws Exception {
+        // As chaves {} são preenchidas, em ordem, pelos valores seguintes.
+        log.info("Iniciando coleta em {}", url);
         pagina.abrir(url);
 
         // Junta os livros de todas as páginas.
         List<Livro> livros = new ArrayList<>();
         int numeroPagina = 1;
 
-        // Primeiro lê a página, depois pergunta se existe outra.
-        // Por isso do-while: a primeira página é sempre lida.
+        // do-while: a primeira página é sempre lida.
         do {
             List<Livro> livrosDaPagina = pagina.lerLivros();
             livros.addAll(livrosDaPagina);
-            System.out.println("Página " + numeroPagina + ": " + livrosDaPagina.size() + " livros");
+            log.info("Página {}: {} livros", numeroPagina, livrosDaPagina.size());
             numeroPagina++;
         } while (pagina.irParaProxima());
 
+        // Terminar sem dados não é sucesso. Melhor falhar do que gerar planilha vazia.
+        if (livros.isEmpty()) {
+            throw new IllegalStateException("Nenhum livro coletado. O site pode ter mudado.");
+        }
+
         exportador.exportar(livros, arquivo);
-        System.out.println(livros.size() + " livros salvos em " + arquivo.toAbsolutePath());
+        log.info("{} livros salvos em {}", livros.size(), arquivo.toAbsolutePath());
     }
 }

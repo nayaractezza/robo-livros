@@ -41,3 +41,5 @@ build/
 ### Arquivos ###
 livros.csv
 .idea/
+
+logs/

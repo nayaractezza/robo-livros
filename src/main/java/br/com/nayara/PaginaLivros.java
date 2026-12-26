@@ -4,6 +4,13 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.springframework.stereotype.Component;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.time.Duration;
+import java.util.ArrayList;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -18,10 +25,16 @@ public class PaginaLivros {
     // Botão "next". Ele não existe na última página.
     private static final By PROXIMA = By.cssSelector("li.next a");
 
+    // Logger: escreve mensagens com data, hora e nível (INFO, WARN, ERROR).
+    private static final Logger log = LoggerFactory.getLogger(PaginaLivros.class);
+
     private final WebDriver driver;
+    private final WebDriverWait espera;
 
     public PaginaLivros(WebDriver driver) {
         this.driver = driver;
+        // Tempo máximo de espera. Se passar disso, lança TimeoutException.
+        this.espera = new WebDriverWait(driver, Duration.ofSeconds(10));
     }
 
     public void abrir(String url) {
@@ -30,9 +43,19 @@ public class PaginaLivros {
     }
 
     public List<Livro> lerLivros() {
-        return driver.findElements(CARTAO).stream()
-                .map(this::lerLivro)
-                .toList();
+        // Só continua quando existir pelo menos um livro na página.
+        espera.until(ExpectedConditions.presenceOfElementLocated(CARTAO));
+
+        List<Livro> livros = new ArrayList<>();
+        for (WebElement cartao : driver.findElements(CARTAO)) {
+            // O try fica dentro do for: se um livro falhar, os outros continuam.
+            try {
+                livros.add(lerLivro(cartao));
+            } catch (RuntimeException erro) {
+                log.warn("Livro ignorado: {}", erro.getMessage());
+            }
+        }
+        return livros;
     }
 
     // Vai para a próxima página.
@@ -46,7 +69,13 @@ public class PaginaLivros {
             return false;
         }
 
+        // Guarda um livro da página atual antes de clicar.
+        WebElement cartaoAntigo = driver.findElement(CARTAO);
         botoes.getFirst().click();
+
+        // Espera esse livro sumir: é a prova de que a página trocou.
+        // Sem isso, o robô poderia ler a mesma página duas vezes.
+        espera.until(ExpectedConditions.stalenessOf(cartaoAntigo));
         return true;
     }
 
