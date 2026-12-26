@@ -15,6 +15,8 @@ public class PaginaLivros {
     private static final By PRECO = By.cssSelector("p.price_color");
     private static final By NOTA = By.cssSelector("p.star-rating");
     private static final By ESTOQUE = By.cssSelector("p.availability");
+    // Botão "next". Ele não existe na última página.
+    private static final By PROXIMA = By.cssSelector("li.next a");
 
     private final WebDriver driver;
 
@@ -31,6 +33,21 @@ public class PaginaLivros {
         return driver.findElements(CARTAO).stream()
                 .map(this::lerLivro)
                 .toList();
+    }
+
+    // Vai para a próxima página.
+    // Devolve true se conseguiu e false se já estava na última.
+    public boolean irParaProxima() {
+        // findElements (plural) devolve uma lista vazia quando não acha nada.
+        // findElement (singular) lançaria um erro.
+        List<WebElement> botoes = driver.findElements(PROXIMA);
+
+        if (botoes.isEmpty()) {
+            return false;
+        }
+
+        botoes.getFirst().click();
+        return true;
     }
 
     private Livro lerLivro(WebElement cartao) {

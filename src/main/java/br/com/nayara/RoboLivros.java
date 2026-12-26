@@ -5,6 +5,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 // CommandLineRunner: o Spring chama o método run() assim que termina de iniciar.
@@ -33,8 +34,18 @@ public class RoboLivros implements CommandLineRunner {
     public void run(String... args) throws Exception {
         pagina.abrir(url);
 
-        List<Livro> livros = pagina.lerLivros();
-        livros.forEach(System.out::println);
+        // Junta os livros de todas as páginas.
+        List<Livro> livros = new ArrayList<>();
+        int numeroPagina = 1;
+
+        // Primeiro lê a página, depois pergunta se existe outra.
+        // Por isso do-while: a primeira página é sempre lida.
+        do {
+            List<Livro> livrosDaPagina = pagina.lerLivros();
+            livros.addAll(livrosDaPagina);
+            System.out.println("Página " + numeroPagina + ": " + livrosDaPagina.size() + " livros");
+            numeroPagina++;
+        } while (pagina.irParaProxima());
 
         exportador.exportar(livros, arquivo);
         System.out.println(livros.size() + " livros salvos em " + arquivo.toAbsolutePath());
